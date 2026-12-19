@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "雨课堂 · 顺序播放",
+  "version": "1.2.0",
+  "optional_host_permissions": [
+    "https://api.deepseek.com/*"
+  ],
+  "description": "本课视频静音连播及章节自测助手。用户启动后可通过 DeepSeek 处理自测选择题。",
+  "permissions": [
+    "scripting",
+    "storage",
+    "power"
+  ],
+  "host_permissions": [],
+  "icons": {
+    "16": "16.png",
+    "48": "48.png",
+    "128": "128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "雨课堂 · 顺序播放",
+    "default_icon": {
+      "16": "16.png",
+      "48": "48.png",
+      "128": "128.png"
+    }
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [],
+      "js": [
+        "player.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

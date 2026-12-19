@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>章节自测 · 雨课堂</title><link rel="stylesheet" href="study.css"></head>
+<body>
+<header><img src="48.png" width="34" height="34" alt=""><div><h1>章节自测</h1><small>雨课堂　/　学习空间</small></div><button id="keys">连接 DeepSeek</button></header>
+<section id="config" hidden>
+<h2>DeepSeek API</h2>
+<p>密钥只保存在本次 Chrome 会话。模型请求发送到 api.deepseek.com，可能计费。不会发送登录信息或网页全文。</p>
+<input id="secret" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key" aria-label="DeepSeek API Key">
+<p>填好后按 Ctrl + Enter 可直接保存并启动自动提交。按 Esc 停止。</p>
+<select id="model" aria-label="模型"><option value="deepseek-flash">DeepSeek Flash · 日常练习</option><option value="deepseek-v4-pro">DeepSeek V4 Pro · 复杂题</option></select>
+<div class="line"><button class="primary" id="save">保存到本次会话</button><button id="clear">清除</button><a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">获取密钥</a></div>
+</section>
+<section>
+<div class="line"><h2>自测目录</h2><small id="count"></small><button class="end" id="read">重新读取</button></div>
+<select id="topics" aria-label="选择章节"></select>
+<div class="line"><button id="go">打开所选自测</button><button id="after">下一组</button></div>
+<p id="location" role="status"></p>
+</section>
+<section id="auto">
+<div class="line"><h2>自动练习</h2><small>仅限章节自测</small></div>
+<div class="line"><label>从所选组开始<select id="scope"><option value="all">到目录末尾</option><option value="one">只做这一组</option></select></label>
+<label>调用上限（次）<input type="number" min="1" max="500" value="100" id="limit"></label></div>
+<label>复核方式<select id="review"><option value="double">双次高强度推理 · 一致才提交</option><option value="pro">Flash 与 V4 Pro 交叉复核 · 费用更高</option></select></label>
+<p>每题向 DeepSeek 发送题干、选项、章节名及相关目录标题，分别请求两次，可能计费。两次一致仍可能答错。自动提交会写入课程记录。无法确认时跳过该组，验证或接口故障时停止。</p>
+<button id="run" aria-keyshortcuts="Control+Enter" class="primary wide">启动自动答题并提交</button>
+<p>在这个窗口按 Ctrl + Enter 启动，按 Esc 停止。已发出的请求或提交无法撤回。</p>
+<button id="halt" class="wide" hidden>停止自动练习</button>
+<button id="skip" class="wide" aria-keyshortcuts="Alt+N" hidden>跳过这组，继续下一组（Alt + N）</button>
+<p role="status" id="progress"></p>
+<details id="skipped" hidden><summary id="skipTitle">跳过记录</summary><ol id="reasons"></ol></details>
+</section>
+<section>
+<div class="line"><h2>题目预览</h2><small id="source"></small><button class="end" id="reset">清空</button></div>
+<div class="line" id="pager"><button id="prev">上一题</button><span id="num"></span><button id="next">下一题</button></div>
+<textarea rows="8" maxlength="3500" spellcheck="false" id="question" aria-label="题目和选项" placeholder="在课程页选中题干及选项，点「重新读取」，也可直接粘贴到此处。"></textarea>
+<p>单题讲解会发送框内文字及匹配的课程目录标题，不会勾选或提交。图片题请补充文字。</p>
+<button class="primary wide" id="ask">发给 DeepSeek，获取参考答案与讲解</button>
+<button id="cancel" hidden>停止等待</button>
+<p id="note" role="status"></p>
+<div id="reply" hidden><h2>参考答案与讲解</h2><div id="answer"></div><p>模型可能出错，请对照课程资料核实。</p></div>
+</section>
+<footer>仅供章节自测练习。关闭这个窗口会清空本窗的题目与讲解。</footer>
+<script src="course.js"></script><script src="practice.js"></script><script src="study.js"></script><script src="auto.js"></script>
+</body></html>

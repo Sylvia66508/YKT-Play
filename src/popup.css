@@ -1,0 +1,23 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;width:350px;padding:20px;background:#f6f9f8;color:#163231;font:14px/1.6 "Microsoft YaHei",sans-serif}
+header{display:flex;align-items:center;gap:10px}
+h1,h2,p{margin:0}
+h1{font-size:16px;line-height:1.3}
+small,footer,p{color:#526968}
+small{font-size:11px}
+#tag{margin-left:auto;color:#17695f;background:#e1f1ea;border-radius:20px;padding:3px 10px;font-size:12px}
+main{margin:18px 0 13px;background:white;border:1px solid #dfe9e5;border-radius:16px;padding:16px}
+h2{font-size:19px;overflow-wrap:anywhere}
+p{font-size:13px;margin-top:5px;white-space:pre-line;overflow-wrap:anywhere}
+ol{padding:0;margin:12px 0 8px;overflow:auto;max-height:184px;counter-reset:idx}
+li{list-style:none;padding:8px 0;border-top:1px solid #edf1ef;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+li:before{counter-increment:idx;content:counter(idx,decimal-leading-zero);font:12px monospace;color:#168477;margin-right:10px}
+label{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}
+input{margin:0;width:16px;height:16px;accent-color:#087369}
+button{width:100%;border:0;font:inherit;font-weight:bold;color:white;background:#096f63;border-radius:10px;padding:10px;cursor:pointer;margin-top:14px}
+button:hover{background:#075a51}
+button:disabled{opacity:.6}
+.link{font-weight:normal;color:#06695f;background:white;font-size:12px;margin:7px 0 0;padding:4px}
+.link:hover{background:#eef8f4}
+footer{font-size:12px;padding:0 3px}

@@ -1,4 +1,6 @@
 "use strict";
+const GRAPH=courseFrom(FIXED_LIST || new URL(location.href).searchParams.get("list"))?.GRAPH;
+if (!GRAPH) throw Error("请从课程页重新打开助手。");
 const $=id=>document.getElementById(id);
 let courseTab=Number(new URL(location.href).searchParams.get("tab"));
 let cards=[],position=0,names=[],busy=false,pending=null,revision=0;

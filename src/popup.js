@@ -1,16 +1,16 @@
 const $=id=>document.getElementById(id);
-let tab,from,items=[];
+let tab,from,course,items=[];
 const display=(title,hint)=>{
   $("title").textContent=title;
   $("hint").textContent=hint;
 };
 async function message(type,extra={}) {
-  const response=await chrome.runtime.sendMessage({type,id:tab.id,...extra});
+  const response=await chrome.runtime.sendMessage({type,id:tab.id,list:course.LIST,...extra});
   if (response.error) throw Error(response.error);
   return response.data;
 }
 function preview(videos,hint) {
-  items=uniqueVideos(videos);
+  items=course.uniqueVideos(videos);
   $("list").replaceChildren(...items.map(({title})=>{
     const li=document.createElement("li");
     li.title=li.textContent=title;
@@ -25,7 +25,7 @@ function preview(videos,hint) {
     display("暂未找到可播放的视频",hint);
   }
 }
-$("open").onclick=async()=>{await chrome.tabs.create({url:LIST});window.close();};
+$("open").onclick=async()=>{await chrome.tabs.create({url:course.LIST});window.close();};
 $("start").onclick=async()=>{
   $("start").disabled=true;
   try {
@@ -38,13 +38,40 @@ $("start").onclick=async()=>{
 };
 async function init(){
   [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+  const saved=await chrome.storage.local.get("lastList");
+  const queue=tab && (await chrome.storage.session.get("queue-"+tab.id))["queue-"+tab.id];
+  course=courseFrom(FIXED_LIST || queue?.list || tab?.url) || courseFrom(saved.lastList);
+  if (!course) {
+    display("先打开「未完成」页","登录雨课堂网页版，进入一门课的「未完成」页，再点一次插件图标即可识别课程。");
+    return;
+  }
+  const {LIST,COURSE,GRAPH,pageKey,videoKey,origin,host}=course;
+  $("site").textContent=host;
   from=pageKey(tab?.url);
+  if (!from && !tab?.url?.startsWith(GRAPH)) {
+    display("打开课程","点下方按钮返回上次的课程。换课时，进入新课程的「未完成」页再点插件。");
+    $("open").hidden=false;
+    return;
+  }
+  const permission={origins:[origin+"/*"]};
+  if (!await chrome.permissions.contains(permission)) {
+    display("连接这门课","允许插件读取 "+host+" 的课程列表并控制视频。不会自动开始播放或调用模型。");
+    $("grant").hidden=false;
+    $("grant").onclick=async()=>{
+      try {
+        if (await chrome.permissions.request(permission)) location.reload();
+        else display("尚未授权","需要访问当前学校站点才能连播。你可以再次点击下方按钮。");
+      } catch(err) { display("无法连接",err.message); }
+    };
+    return;
+  }
+  if (!FIXED_LIST && from===LIST && saved.lastList!==LIST) await chrome.storage.local.set({lastList:LIST});
   if(tab?.url?.startsWith(GRAPH)){
     $("practice").hidden=false;
     const [{result:practice}]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:inspectPractice,args:[GRAPH]});
     $("practiceStatus").textContent=practice.names.length+" 个自测入口 · 识别到 "+practice.qs.length+" 道题"+(practice.current>=0?" · 第 "+(practice.current+1)+" 组":"");
     $("study").onclick=async()=>{
-      await chrome.windows.create({url:chrome.runtime.getURL("study.html?tab="+tab.id),type:"popup",width:485,height:820,focused:true});
+      await chrome.windows.create({url:chrome.runtime.getURL("study.html?"+new URLSearchParams({tab:tab.id,list:LIST})),type:"popup",width:485,height:820,focused:true});
       window.close();
     };
     if(tab.url.startsWith(GRAPH+"self-test/")){
@@ -66,7 +93,7 @@ async function init(){
     $("stop").onclick=async()=>{await message("stop",{token:q.token});window.close();};
     return;
   }
-  const tabs=(await chrome.tabs.query({currentWindow:true,url:["https://__YKT_HOST__/pro/lms/*","https://__YKT_HOST__/ai-workspace/lms-graph/*"]}))
+  const tabs=(await chrome.tabs.query({currentWindow:true,url:[origin+"/pro/lms/*",origin+"/ai-workspace/lms-graph/*"]}))
     .filter(t=>videoKey(t.url)).sort((a,b)=>a.index-b.index);
   if (tabs.length) {
     $("tabs").hidden=false;
@@ -93,5 +120,5 @@ async function init(){
 }
 init().catch(err=>{
   display("请刷新课程页后再试",err.message);
-  $("open").hidden=false;
+  $("open").hidden=!course;
 });

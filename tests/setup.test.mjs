@@ -28,7 +28,7 @@ test('构建只绑定一个站点和班级，不复制链接中的附加参数',
   const manifest = JSON.parse(read('manifest.json'));
   assert.deepEqual(manifest.host_permissions, [site+'/*']);
   assert.deepEqual(manifest.optional_host_permissions, ['https://api.deepseek.com/*']);
-  assert.deepEqual(manifest.content_scripts[0].matches, [base+'video/*',graph+'video/*']);
+  assert.ok(!manifest.permissions.includes('activeTab'));
   for (const file of readdirSync(dir)) {
     if (file.endsWith('.png')) continue;
     const content = read(file);
@@ -36,9 +36,45 @@ test('构建只绑定一个站点和班级，不复制链接中的附加参数',
     if (file.endsWith('.js')) assert.doesNotThrow(() => new Function(content));
   }
   const env = { URL };
-  runInNewContext(read('course.js'), env);
-  assert.equal(env.videoKey(graph+'video/2?test=1'), base+'video/2');
-  assert.equal(env.videoKey(graph.replace('12345', '2')+'video/2'), '');
-  assert.equal(env.videoKey(base+'homework/2'), '');
-  assert.equal(env.uniqueVideos([{url:base+'video/2'},{url:graph+'video/2'}]).length, 1);
+  const ctx = runInNewContext(read('course.js') + '\ncourseFrom(FIXED_LIST)', env);
+  assert.equal(env.courseFrom(url.replace('12345','777')), null);
+  assert.equal(ctx.videoKey(graph+'video/2?test=1'), base+'video/2');
+  assert.equal(ctx.videoKey(graph.replace('12345', '2')+'video/2'), '');
+  assert.equal(ctx.videoKey(base+'homework/2'), '');
+  assert.equal(ctx.uniqueVideos([{url:base+'video/2'},{url:graph+'video/2'}]).length, 1);
+});
+
+test('通用版能直接加载，不预授权任何学校，也不包含固定课程', () => {
+  const src = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
+  const manifest = JSON.parse(src('manifest.json'));
+  assert.equal(manifest.manifest_version, 3);
+  assert.ok(manifest.permissions.includes('activeTab'));
+  assert.deepEqual(manifest.host_permissions ?? [], []);
+  assert.deepEqual(manifest.optional_host_permissions, ['https://*.yuketang.cn/*', 'https://api.deepseek.com/*']);
+  assert.equal(runInNewContext(src('course.js') + '\nFIXED_LIST', { URL }), '');
+  for (const html of [manifest.action.default_popup, 'study.html']) {
+    for (const [,file] of src(html).matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)="([^"]+)"/g)) {
+      assert.ok(src(file).length);
+      if (file.endsWith('.js')) assert.doesNotThrow(() => new Function(src(file)));
+    }
+  }
+  assert.doesNotThrow(() => new Function(src(manifest.background.service_worker)));
+  assert.doesNotThrow(() => new Function(src('player.js')));
+});
+
+test('不同学校和班级的队列相互独立，课程地址不保存额外参数', () => {
+  const ctx = { URL };
+  runInNewContext(readFileSync(new URL('../src/course.js', import.meta.url),'utf8'),ctx);
+  const a = ctx.courseFrom(url + '/?session=private#x');
+  const b = ctx.courseFrom(url.replace('example.', 'other.').replace('12345', '888'));
+  assert.equal(a.LIST,url);
+  assert.equal(a.videoKey(graph+'video/2'),base+'video/2');
+  assert.equal(b.videoKey(graph+'video/2'),'');
+  assert.equal(a.videoKey(b.COURSE+'video/2'),'');
+  assert.equal(ctx.courseFrom(base+'video/99').LIST, url);
+  for (const bad of [url.replace('https:', 'http:'), url.replace('.cn/', '.cn.evil.com/'),
+    url.replace('example.', 'user@example.'), url.replace('.cn/', '.cn:7000/'),
+    url.replace('demo_1','bad%22'), base+'homework/3',site+'/login']) {
+    assert.equal(ctx.courseFrom(bad), null);
+  }
 });

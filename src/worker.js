@@ -50,12 +50,16 @@ async function go(id,q) {
 async function handle(m,sender,id) {
   const tab = await chrome.tabs.get(id);
   const q = await read(id);
+  // Keep each queue bound to its original classroom.
+  const course = courseFrom(q?.list || (!sender.tab && m.list));
+  if (!course) return null;
+  const {pageKey,videoKey,uniqueVideos,LIST} = course;
   const here = pageKey(tab.url);
   if (!sender.tab && m.type === "start") {
     if (q || !here || here!==m.from) throw Error("页面已变动，请重新打开插件。");
     const items = uniqueVideos(m.items);
     if (!items.length) throw Error("没有可播放的视频。");
-    await go(id,{items,index:0,muted:true,origin:{muted:tab.mutedInfo.muted,autoDiscardable:tab.autoDiscardable}});
+    await go(id,{list:LIST,items,index:0,muted:true,origin:{muted:tab.mutedInfo.muted,autoDiscardable:tab.autoDiscardable}});
     return true;
   }
   if (!q) return null;
@@ -111,11 +115,18 @@ chrome.tabs.onUpdated.addListener((id,change)=>{
     const q=await read(id);
     if (!q) return;
     const tab=await chrome.tabs.get(id);
-    if (videoKey(tab.url)!==videoKey(q.items[q.index].url)) {
+    const course=courseFrom(q.list);
+    const current=course?.videoKey(tab.url);
+    if (!current || current!==course.videoKey(q.items[q.index].url)) {
       await clear(id);
       await chrome.tabs.sendMessage(id,{type:"off"}).catch(()=>{});
-    } else if (!tab.mutedInfo?.muted || tab.autoDiscardable) {
-      await protect(id);
+      return;
+    }
+    if (!tab.mutedInfo?.muted || tab.autoDiscardable) await protect(id);
+    if (change.status==="complete") {
+      // player.js requests its token through this same message queue.
+      chrome.scripting.executeScript({target:{tabId:id}, files:["player.js"]})
+        .catch(()=>run(async()=>{if ((await read(id))?.token===q.token) await clear(id);}));
     }
   });
 });

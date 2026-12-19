@@ -23,9 +23,9 @@ export function build(input, destination = join(root, 'dist')) {
   const manifest = JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8'));
   const origin = 'https://' + host;
   const course = origin + '/pro/lms/' + code + '/' + classroom + '/';
-  const graph = origin + '/ai-workspace/lms-graph/' + classroom + '/';
   manifest.host_permissions = [origin + '/*'];
-  manifest.content_scripts[0].matches = [course + 'video/*', graph + 'video/*'];
+  manifest.optional_host_permissions = ['https://api.deepseek.com/*'];
+  manifest.permissions = manifest.permissions.filter(p => p !== 'activeTab');
   mkdirSync(destination, { recursive: true });
   if (lstatSync(destination).isSymbolicLink()) throw new Error('请使用普通 dist 目录。');
   function write(name, data) {
@@ -42,8 +42,9 @@ export function build(input, destination = join(root, 'dist')) {
     if (name.endsWith('.png')) {
       write(name, readFileSync(path));
     } else {
-      const data = readFileSync(path, 'utf8').replaceAll('__YKT_HOST__', host)
-        .replaceAll('__COURSE_CODE__', code).replaceAll('__CLASSROOM_ID__', classroom);
+      let data = readFileSync(path, 'utf8');
+      if (name === 'course.js') data = data.replace('const FIXED_LIST = "";',
+        'const FIXED_LIST = ' + JSON.stringify(course + 'unfinished') + ';');
       write(name, data);
     }
   }

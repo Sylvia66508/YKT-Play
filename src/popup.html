@@ -2,11 +2,12 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8"><title>雨课堂 · 顺序播放</title><link rel="stylesheet" href="popup.css"></head>
 <body>
-<header><img src="48.png" width="34" height="34" alt=""><div><h1>顺序播放</h1><small>__YKT_HOST__</small></div><span id="tag">雨课堂</span></header>
+<header><img src="48.png" width="34" height="34" alt=""><div><h1>顺序播放</h1><small id="site">打开课程的「未完成」页</small></div><span id="tag">雨课堂</span></header>
 <section id="practice" hidden><button id="study">章节自测 · DeepSeek</button><p id="practiceStatus"></p></section>
 <main>
 <h2 id="title">正在读取列表…</h2>
 <p id="hint" role="status"></p>
+<button id="grant" hidden>允许访问当前学校站点</button>
 <ol id="list" hidden></ol>
 <p id="setting" hidden>全程静音 · 防止标签回收 · 播放时防休眠</p>
 <button id="start" hidden>开始连播</button>

@@ -1,5 +1,4 @@
 (async()=>{
-  if (!/^\/(?:pro\/lms\/__COURSE_CODE__|ai-workspace\/lms-graph)\/__CLASSROOM_ID__\/video\/\d+\/?$/.test(location.pathname)) return;
   const queue=(await chrome.runtime.sendMessage({type:"ready"}).catch(()=>null))?.data;
   if (!queue) return;
   if (globalThis.yktQueueToken===queue.token) return;
